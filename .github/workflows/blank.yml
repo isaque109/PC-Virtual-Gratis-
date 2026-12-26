@@ -33,7 +33,6 @@ jobs:
       - name: Conectar Tailscale
         uses: tailscale/github-action@v3
         with:
-          oauth-client-id: ""
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
           args: --hostname=pc-virtual
 
