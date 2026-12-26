@@ -14,16 +14,15 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Configurar Usuario, RDP e Firewall
-        shell: powershell
+      - name: Configurar Usuario e RDP
+        shell: cmd
         run: |
           net user runneradmin "${{ github.event.inputs.access_password }}"
-          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
-          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -value 0
-          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
-          New-NetFirewallRule -DisplayName "RDP-Tailscale" -Direction Inbound -Protocol TCP -LocalPort 3389 -Action Allow
-          Set-Service -Name "TermService" -StartupType Automatic
-          Start-Service -Name "TermService"
+          reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+          reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" /v UserAuthentication /t REG_DWORD /d 0 /f
+          netsh advfirewall firewall add rule name="RDP-3389" dir=in action=allow protocol=TCP localport=3389
+          sc config TermService start= auto
+          net start TermService
 
       - name: Conectar Tailscale
         uses: tailscale/github-action@v3
@@ -32,11 +31,11 @@ jobs:
           args: --hostname=pc-windows
 
       - name: Mostrar IP e Manter Online
-        shell: powershell
+        shell: cmd
         run: |
-          Write-Host "=========================================="
-          Write-Host "IP PARA COLOCAR NO WINDOWS APP:"
+          echo ==========================================
+          echo IP PARA COLOCAR NO WINDOWS APP:
           tailscale ip -4
-          Write-Host "USUARIO: runneradmin"
-          Write-Host "=========================================="
-          Start-Sleep -Seconds 21000
+          echo USUARIO: runneradmin
+          echo ==========================================
+          timeout /t 21000 /nobreak > nul
