@@ -14,11 +14,16 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      - name: Configurar Usuario e RDP
+      - name: Configurar Usuario, RDP e Firewall
+        shell: powershell
         run: |
           net user runneradmin "${{ github.event.inputs.access_password }}"
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          New-NetFirewallRule -DisplayName "RDP-Tailscale" -Direction Inbound -Protocol TCP -LocalPort 3389 -Action Allow
+          Set-Service -Name "TermService" -StartupType Automatic
+          Start-Service -Name "TermService"
 
       - name: Conectar Tailscale
         uses: tailscale/github-action@v3
