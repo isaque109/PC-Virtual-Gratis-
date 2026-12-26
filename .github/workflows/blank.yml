@@ -38,4 +38,4 @@ jobs:
           tailscale ip -4
           echo USUARIO: runneradmin
           echo ==========================================
-          timeout /t 21000 /nobreak > nul
+          powershell -Command "Start-Sleep -Seconds 21000"
