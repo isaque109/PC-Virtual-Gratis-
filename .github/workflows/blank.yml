@@ -30,10 +30,15 @@ jobs:
           chmod +x ~/.vnc/xstartup
           vncserver :1 -geometry 1280x720 -depth 24
 
-      - name: Conectar Tailscale e Manter Online
+      - name: Conectar Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ""
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+          args: --hostname=pc-virtual
+
+      - name: Mostrar IP e Manter Online
         run: |
-          curl -fsSL https://tailscale.com | sh
-          sudo tailscale up --authkey=${{ secrets.TAILSCALE_AUTH_KEY }} --hostname=pc-virtual
           echo "=========================================="
           echo "IP PARA CONECTAR NO VNC VIEWER (COM :5901 NO FINAL):"
           tailscale ip -4
