@@ -30,13 +30,13 @@ jobs:
           chmod +x ~/.vnc/xstartup
           vncserver :1 -geometry 1280x720 -depth 24
 
-      - name: Iniciar Ngrok e Manter Online
+      - name: Conectar Tailscale e Manter Online
         run: |
-          sudo snap install ngrok
-          ngrok tcp 5901 --authtoken ${{ secrets.NGROK_AUTH_TOKEN }} > /dev/null &
-          sleep 5
+          curl -fsSL https://tailscale.com | sh
+          sudo tailscale up --authkey=${{ secrets.TAILSCALE_AUTH_KEY }} --hostname=pc-virtual
           echo "=========================================="
-          echo "ENDERECO PARA CONECTAR NO VNC VIEWER:"
-          curl -s http://localhost:4040/api/tunnels | grep -o 'tcp://[^"]*'
+          echo "IP PARA CONECTAR NO VNC VIEWER (COM :5901 NO FINAL):"
+          tailscale ip -4
           echo "=========================================="
           sleep 21000
+ 
