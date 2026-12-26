@@ -1,45 +1,37 @@
-name: Virtual PC Online
+name: Windows Virtual PC
 
 on:
   workflow_dispatch:
     inputs:
       access_password:
-        description: 'Defina uma senha para o usuario'
+        description: 'Senha para o usuario runneradmin'
         required: true
-        default: '123456'
+        default: 'Senha@1234'
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 360
 
     steps:
-      - name: Instalar Ambiente Grafico e VNC
+      - name: Configurar Usuario e RDP
         run: |
-          sudo apt update
-          sudo DEBIAN_FRONTEND=noninteractive apt install -y xfce4 xfce4-goodies tightvncserver dbus-x11 curl
-
-      - name: Configurar VNC
-        run: |
-          mkdir -p ~/.vnc
-          echo "${{ github.event.inputs.access_password }}" | vncpasswd -f > ~/.vnc/passwd
-          chmod 600 ~/.vnc/passwd
-          echo "#!/bin/bash
-          xrdb \$HOME/.Xresources
-          startxfce4 &" > ~/.vnc/xstartup
-          chmod +x ~/.vnc/xstartup
-          vncserver :1 -geometry 1280x720 -depth 24
+          net user runneradmin "${{ github.event.inputs.access_password }}"
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
 
       - name: Conectar Tailscale
         uses: tailscale/github-action@v3
         with:
           authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
-          args: --hostname=pc-virtual
+          args: --hostname=pc-windows
 
       - name: Mostrar IP e Manter Online
+        shell: powershell
         run: |
-          echo "=========================================="
-          echo "IP PARA CONECTAR NO VNC VIEWER (COM :5901 NO FINAL):"
+          Write-Host "=========================================="
+          Write-Host "IP PARA COLOCAR NO WINDOWS APP:"
           tailscale ip -4
-          echo "=========================================="
-          sleep 21000
+          Write-Host "USUARIO: runneradmin"
+          Write-Host "=========================================="
+          Start-Sleep -Seconds 21000
