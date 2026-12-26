@@ -30,7 +30,7 @@ jobs:
           chmod +x ~/.vnc/xstartup
           vncserver :1 -geometry 1280x720 -depth 24
 
-            - name: Iniciar Ngrok e Manter Online
+      - name: Iniciar Ngrok e Manter Online
         run: |
           sudo snap install ngrok
           ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
