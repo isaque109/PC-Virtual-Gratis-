@@ -4,44 +4,42 @@ on:
   workflow_dispatch:
     inputs:
       access_password:
-        description: 'Defina uma senha para o usuário (ou deixe padrão)'
+        description: 'Defina uma senha para o usuario'
         required: true
         default: '123456'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 360 # Mantém a máquina ligada por até 6 horas
+    timeout-minutes: 360
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Configurar Senha do Usuário
-        run: |
-          echo "runner:${{ github.event.inputs.access_password }}" | sudo chpasswd
-          sudo usermod -aG sudo runner
-
-      - name: Instalar Servidor de Área de Trabalho e Ferramentas
+      - name: Instalar Ambiente Grafico e VNC
         run: |
           sudo apt update
-          sudo apt install -y xfce4 xfce4-goodies tightvncserver wget curl
+          sudo DEBIAN_FRONTEND=noninteractive apt install -y xfce4 xfce4-goodies tightvncserver dbus-x11 curl
 
-      - name: Instalar o Ngrok
-        uses: ngrok/ngrok-action@v1
-        with:
-          auth-token: ${{ secrets.NGROK_AUTHTOKEN }}
-
-      - name: Iniciar Servidor VNC
+      - name: Configurar VNC
         run: |
-          vncserver -geometry 1280x720 -depth 24 &
-          echo "VNC iniciado na porta 5901"
+          mkdir -p ~/.vnc
+          echo "${{ github.event.inputs.access_password }}" | vncpasswd -f > ~/.vnc/passwd
+          chmod 600 ~/.vnc/passwd
+          echo "#!/bin/bash
+          xrdb \$HOME/.Xresources
+          startxfce4 &" > ~/.vnc/xstartup
+          chmod +x ~/.vnc/xstartup
+          vncserver :1 -geometry 1280x720 -depth 24
 
-      - name: Expor VNC via Ngrok (TCP)
+      - name: Iniciar Ngrok e Manter Online
         run: |
-          ngrok tcp 5901 &
-
-      - name: Manter a Máquina Ativa
-        run: |
-          echo "PC Virtual pronto! Use um cliente VNC (como o VNC Viewer) para conectar."
-          sleep infinity
+          curl -sSL https://amazonaws.com | sudo tee /etc/apt/trusted.gpg.d/ngrok.asc >/dev/null
+          echo "deb https://amazonaws.com buster main" | sudo tee /etc/apt/sources.list.d/ngrok.list
+          sudo apt update && sudo apt install -y ngrok
+          ngrok config add-authtoken ${{ secrets.NGROK_AUTH_TOKEN }}
+          ngrok tcp 5901 > /dev/null &
+          sleep 5
+          echo "=========================================="
+          echo "ENDERECO PARA CONECTAR NO VNC VIEWER:"
+          curl -s http://localhost:4040/api/tunnels | grep -o 'tcp://[^"]*'
+          echo "=========================================="
+          sleep 21000
